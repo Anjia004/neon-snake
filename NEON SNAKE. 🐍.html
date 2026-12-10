@@ -1,0 +1,554 @@
+
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON SNAKE</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse at 50% 0%, #123126 0%, transparent 55%),
+        #070b0a;
+    color: white;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 25px;
+}
+
+.spill-container {
+    width: 100%;
+    max-width: 560px;
+    text-align: center;
+}
+
+.logo {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: 7px;
+    margin-bottom: 8px;
+    color: #70ff9a;
+    text-shadow: 0 0 20px #21ff70;
+}
+
+.subtitle {
+    color: #789287;
+    font-size: 12px;
+    letter-spacing: 4px;
+    margin-bottom: 28px;
+}
+
+.poeng-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.poeng-boks {
+    background: #101a16;
+    border: 1px solid #203d2e;
+    border-radius: 13px;
+    padding: 13px;
+}
+
+.poeng-boks span {
+    color: #789287;
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+.poeng-boks h2 {
+    color: #70ff9a;
+    font-size: 27px;
+    margin-top: 5px;
+}
+
+.brett-wrapper {
+    position: relative;
+    padding: 10px;
+    background: linear-gradient(145deg, #183b29, #101a15);
+    border: 1px solid #326b48;
+    border-radius: 18px;
+    box-shadow: 0 0 35px #20ff7020;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #080f0c;
+    border-radius: 10px;
+}
+
+.overlay {
+    position: absolute;
+    inset: 10px;
+    background: #050c09dc;
+    backdrop-filter: blur(5px);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.overlay h2 {
+    color: #70ff9a;
+    font-size: 30px;
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+    text-shadow: 0 0 20px #21ff70;
+}
+
+.overlay p {
+    color: #a1b6a9;
+    font-size: 14px;
+    margin-bottom: 22px;
+}
+
+button {
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    transition: .2s;
+}
+
+.start-knapp {
+    background: #70ff9a;
+    color: #06130b;
+    padding: 15px 35px;
+    border-radius: 10px;
+    font-size: 15px;
+    box-shadow: 0 0 20px #21ff7050;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+}
+
+.knapper {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.knapper button {
+    flex: 1;
+    background: #14221a;
+    color: #b7d7c2;
+    border: 1px solid #294c35;
+    border-radius: 10px;
+    padding: 13px;
+}
+
+.knapper button:hover {
+    border-color: #04a735;
+    color: #23ee1c;
+}
+
+.hjelpetekst {
+    margin-top: 22px;
+    color: #647c6d;
+    font-size: 12px;
+    line-height: 2;
+}
+
+.hjelpetekst strong {
+    color: #70ff9a;
+}
+
+@media (max-width: 450px) {
+    .logo { font-size: 29px; }
+    body { padding: 12px; }
+}
+</style>
+</head>
+
+<body>
+<div class="spill-container">
+
+    <div class="logo">NEON SNAKE</div>
+    <div class="subtitle">ARCADE EXPERIENCE</div>
+
+    <div class="poeng-panel">
+        <div class="poeng-boks">
+            <span>POENG</span>
+            <h2 id="poeng">0</h2>
+        </div>
+        <div class="poeng-boks">
+            <span>REKORD</span>
+            <h2 id="rekord">0</h2>
+        </div>
+    </div>
+
+    <div class="brett-wrapper">
+        <canvas id="spill" width="500" height="500"></canvas>
+
+        <div class="overlay" id="overlay">
+            <h2 id="overlayTittel">NEON SNAKE</h2>
+            <p id="overlayTekst">Er du klar for å slå rekorden?</p>
+            <button class="start-knapp" id="startKnapp" onclick="startSpill()">
+                START GAME
+            </button>
+        </div>
+    </div>
+
+    <div class="knapper">
+        <button onclick="pauseSpill()" id="pauseKnapp">Ⅱ PAUSE</button>
+        <button onclick="startSpill()">↻ RESTART</button>
+        <button onclick="lydAv()" id="lydKnapp">♫ LYD PÅ</button>
+    </div>
+
+    <div class="hjelpetekst">
+        BRUK <strong>PILTASTENE</strong> FOR Å STYRE<br>
+        TRYKK <strong>SPACE</strong> FOR Å PAUSE
+    </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("spill");
+const ctx = canvas.getContext("2d");
+
+const størrelse = 25;
+const antallRuter = 20;
+
+let slange = [];
+let eple = {};
+let retning = "høyre";
+let nesteRetning = "høyre";
+let poeng = 0;
+let hastighet = 130;
+let spillAktivt = false;
+let pause = false;
+let lydAktiv = true;
+let spillLoop;
+let partikler = [];
+
+let rekord = Number(localStorage.getItem("neonSnakeRekord")) || 0;
+document.getElementById("rekord").textContent = rekord;
+
+function lagSlange() {
+    slange = [
+        {x: 8, y: 10},
+        {x: 7, y: 10},
+        {x: 6, y: 10}
+    ];
+}
+
+function nyttEple() {
+    do {
+        eple = {
+            x: Math.floor(Math.random() * antallRuter),
+            y: Math.floor(Math.random() * antallRuter)
+        };
+    } while (slange.some(del => del.x === eple.x && del.y === eple.y));
+}
+
+function startSpill() {
+    clearInterval(spillLoop);
+
+    lagSlange();
+    nyttEple();
+
+    poeng = 0;
+    hastighet = 130;
+    retning = "høyre";
+    nesteRetning = "høyre";
+    spillAktivt = true;
+    pause = false;
+    partikler = [];
+
+    document.getElementById("poeng").textContent = poeng;
+    document.getElementById("overlay").style.display = "none";
+    document.getElementById("pauseKnapp").textContent = "Ⅱ PAUSE";
+
+    tegnSpill();
+    spillLoop = setInterval(spillSteg, hastighet);
+}
+
+function spillSteg() {
+    if (!spillAktivt || pause) return;
+
+    retning = nesteRetning;
+
+    const hode = {...slange[0]};
+
+    if (retning === "opp") hode.y--;
+    if (retning === "ned") hode.y++;
+    if (retning === "venstre") hode.x--;
+    if (retning === "høyre") hode.x++;
+
+    const spiser = hode.x === eple.x && hode.y === eple.y;
+
+    if (
+        hode.x < 0 || hode.x >= antallRuter ||
+        hode.y < 0 || hode.y >= antallRuter
+    ) {
+        gameOver();
+        return;
+    }
+
+    const kropp = spiser ? slange : slange.slice(0, -1);
+
+    if (kropp.some(del => del.x === hode.x && del.y === hode.y)) {
+        gameOver();
+        return;
+    }
+
+    slange.unshift(hode);
+
+    if (spiser) {
+        poeng += 10;
+        document.getElementById("poeng").textContent = poeng;
+
+        lagPartikler(eple.x, eple.y);
+        spillLyd(600);
+
+        nyttEple();
+
+        hastighet = Math.max(55, 130 - Math.floor(poeng / 30) * 5);
+        clearInterval(spillLoop);
+        spillLoop = setInterval(spillSteg, hastighet);
+    } else {
+        slange.pop();
+    }
+
+    tegnSpill();
+}
+
+function tegnSpill() {
+    ctx.fillStyle = "#080f0c";
+    ctx.fillRect(0, 0, 500, 500);
+
+    // Bakgrunnsrutenett
+    ctx.strokeStyle = "#14251b";
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i <= 500; i += størrelse) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, 500);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(500, i);
+        ctx.stroke();
+    }
+
+    // Eple
+    ctx.save();
+    ctx.shadowColor = "#ff4058";
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = "#ff4058";
+    ctx.beginPath();
+    ctx.arc(
+        eple.x * størrelse + 12.5,
+        eple.y * størrelse + 13,
+        9,
+        0,
+        Math.PI * 2
+    );
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#8bff8b";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(eple.x * størrelse + 13, eple.y * størrelse + 4);
+    ctx.lineTo(eple.x * størrelse + 16, eple.y * størrelse - 1);
+    ctx.stroke();
+    ctx.restore();
+
+    // Slange
+    slange.forEach((del, index) => {
+        ctx.save();
+
+        ctx.shadowColor = "#39ff78";
+        ctx.shadowBlur = index === 0 ? 22 : 10;
+
+        const gradient = ctx.createLinearGradient(
+            del.x * størrelse,
+            del.y * størrelse,
+            del.x * størrelse + størrelse,
+            del.y * størrelse + størrelse
+        );
+
+        gradient.addColorStop(0, index === 0 ? "#a4ffba" : "#50f58b");
+        gradient.addColorStop(1, "#16a954");
+
+        ctx.fillStyle = gradient;
+
+        ctx.beginPath();
+        ctx.roundRect(
+            del.x * størrelse + 2,
+            del.y * størrelse + 2,
+            størrelse - 4,
+            størrelse - 4,
+            7
+        );
+        ctx.fill();
+
+        // Øyne på hodet
+        if (index === 0) {
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "#06220f";
+
+            let øyne = [];
+
+            if (retning === "høyre") øyne = [[18, 8], [18, 17]];
+            if (retning === "venstre") øyne = [[7, 8], [7, 17]];
+            if (retning === "opp") øyne = [[8, 7], [17, 7]];
+            if (retning === "ned") øyne = [[8, 18], [17, 18]];
+
+            øyne.forEach(([x, y]) => {
+                ctx.beginPath();
+                ctx.arc(
+                    del.x * størrelse + x,
+                    del.y * størrelse + y,
+                    2,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+            });
+        }
+
+        ctx.restore();
+    });
+
+    // Partikler
+    partikler.forEach(p => {
+        ctx.globalAlpha = p.liv / 10;
+        ctx.fillStyle = "#70ff9a";
+        ctx.fillRect(p.x, p.y, 4, 4);
+    });
+    ctx.globalAlpha = 1;
+}
+
+function lagPartikler(x, y) {
+    for (let i = 0; i < 10; i++) {
+        partikler.push({
+            x: x * størrelse + 12,
+            y: y * størrelse + 12,
+            liv: 10
+        });
+    }
+}
+
+function pauseSpill() {
+    if (!spillAktivt) return;
+
+    pause = !pause;
+
+    document.getElementById("pauseKnapp").textContent =
+        pause ? "▶ FORTSETT" : "Ⅱ PAUSE";
+
+    if (pause) {
+        visOverlay("PAUSE", "Ta en liten pause!", "FORTSETT", startFortsett);
+    } else {
+        document.getElementById("overlay").style.display = "none";
+    }
+}
+
+function startFortsett() {
+    pause = false;
+    document.getElementById("overlay").style.display = "none";
+    document.getElementById("pauseKnapp").textContent = "Ⅱ PAUSE";
+}
+
+function gameOver() {
+    spillAktivt = false;
+    clearInterval(spillLoop);
+
+    if (poeng > rekord) {
+        rekord = poeng;
+        localStorage.setItem("neonSnakeRekord", rekord);
+        document.getElementById("rekord").textContent = rekord;
+        visOverlay("NY REKORD!", "Fantastisk! Du satte en ny rekord.", "SPILL IGJEN", startSpill);
+    } else {
+        visOverlay("GAME OVER", "Du fikk " + poeng + " poeng!", "PRØV IGJEN", startSpill);
+    }
+
+    spillLyd(180);
+}
+
+function visOverlay(tittel, tekst, knapp, handling) {
+    document.getElementById("overlay").style.display = "flex";
+    document.getElementById("overlayTittel").textContent = tittel;
+    document.getElementById("overlayTekst").textContent = tekst;
+
+    const startKnapp = document.getElementById("startKnapp");
+    startKnapp.textContent = knapp;
+    startKnapp.onclick = handling;
+}
+
+function lydAv() {
+    lydAktiv = !lydAktiv;
+    document.getElementById("lydKnapp").textContent =
+        lydAktiv ? "♫ LYD PÅ" : "♫ LYD AV";
+}
+
+function spillLyd(frekvens) {
+    if (!lydAktiv) return;
+
+    try {
+        const lyd = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = lyd.createOscillator();
+        const volum = lyd.createGain();
+
+        oscillator.frequency.value = frekvens;
+        oscillator.type = "sine";
+
+        volum.gain.setValueAtTime(0.08, lyd.currentTime);
+        volum.gain.exponentialRampToValueAtTime(0.001, lyd.currentTime + 0.12);
+
+        oscillator.connect(volum);
+        volum.connect(lyd.destination);
+
+        oscillator.start();
+        oscillator.stop(lyd.currentTime + 0.12);
+    } catch (feil) {}
+}
+
+document.addEventListener("keydown", event => {
+    const taster = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "];
+
+    if (taster.includes(event.key)) event.preventDefault();
+
+    if (event.key === " " && spillAktivt) {
+        pauseSpill();
+        return;
+    }
+
+    if (!spillAktivt || pause) return;
+
+    if (event.key === "ArrowUp" && retning !== "ned") nesteRetning = "opp";
+    if (event.key === "ArrowDown" && retning !== "opp") nesteRetning = "ned";
+    if (event.key === "ArrowLeft" && retning !== "høyre") nesteRetning = "venstre";
+    if (event.key === "ArrowRight" && retning !== "venstre") nesteRetning = "høyre";
+});
+
+// Start med et tomt spillbrett
+lagSlange();
+eple = {x: 14, y: 10};
+tegnSpill();
+</script>
+
+</body>
+</html>
+   
