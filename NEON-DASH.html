@@ -1,0 +1,714 @@
+
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Dash</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #080817;
+    color: white;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.game-container {
+    width: 95%;
+    max-width: 850px;
+    text-align: center;
+}
+
+h1 {
+    font-size: clamp(38px, 8vw, 65px);
+    font-weight: 900;
+    letter-spacing: 5px;
+    color: #00f5ff;
+    text-shadow: 0 0 15px #00f5ff, 0 0 35px #00f5ff;
+    margin-bottom: 15px;
+}
+
+.subtitle {
+    color: #aaa;
+    margin-bottom: 20px;
+}
+
+canvas {
+    width: 100%;
+    display: block;
+    background: #0b0b20;
+    border: 2px solid #00f5ff;
+    border-radius: 15px;
+    box-shadow: 0 0 20px #00f5ff55;
+    touch-action: none;
+}
+
+.hud {
+    display: flex;
+    justify-content: space-between;
+    margin: 12px 5px;
+    color: #00f5ff;
+    font-weight: bold;
+    font-size: 18px;
+}
+
+.panel {
+    position: relative;
+    background: #111128;
+    border: 1px solid #a000ff;
+    box-shadow: 0 0 25px #a000ff44;
+    border-radius: 18px;
+    padding: 25px;
+    margin: 15px auto;
+}
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    background: #080817eF;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 5;
+    border-radius: 13px;
+    padding: 15px;
+}
+
+.overlay-content {
+    width: 100%;
+    max-width: 400px;
+}
+
+.overlay h2 {
+    font-size: 34px;
+    color: #ff35c5;
+    text-shadow: 0 0 15px #ff35c5;
+    margin-bottom: 15px;
+}
+
+.overlay p {
+    color: #ccc;
+    line-height: 1.7;
+    margin-bottom: 15px;
+}
+
+button {
+    background: linear-gradient(90deg, #00d9ff, #a000ff);
+    color: white;
+    border: none;
+    padding: 13px 28px;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 6px;
+    transition: 0.2s;
+    box-shadow: 0 0 15px #00d9ff66;
+}
+
+button:hover {
+    transform: scale(1.07);
+    box-shadow: 0 0 25px #00d9ff;
+}
+
+input {
+    width: 80%;
+    padding: 11px;
+    border-radius: 10px;
+    border: 1px solid #00f5ff;
+    background: #080817;
+    color: white;
+    margin: 8px;
+}
+
+#leaderboard {
+    text-align: left;
+    margin-top: 20px;
+    color: #ddd;
+}
+
+#leaderboard h3 {
+    color: #00f5ff;
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.score-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px;
+    border-bottom: 1px solid #33334e;
+}
+
+.game-area {
+    position: relative;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.mobile-controls {
+    display: none;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 12px;
+}
+
+.mobile-controls button {
+    width: 65px;
+    height: 55px;
+    font-size: 22px;
+    padding: 0;
+}
+
+@media (max-width: 600px) {
+    .mobile-controls {
+        display: flex;
+    }
+
+    .panel {
+        padding: 12px;
+    }
+
+    .hud {
+        font-size: 14px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game-container">
+
+    <h1>NEON DASH</h1>
+    <p class="subtitle">Unngå hindringene. Samle energi. Overlev!</p>
+
+    <div class="panel">
+
+        <div class="hud">
+            <span>POENG: <span id="score">0</span></span>
+            <span>REKORD: <span id="best">0</span></span>
+        </div>
+
+        <div class="game-area">
+
+            <canvas id="game" width="800" height="420"></canvas>
+
+            <div class="overlay" id="startScreen">
+                <div class="overlay-content">
+                    <h2>NEON DASH</h2>
+                    <p>
+                        Du beveger deg automatisk fremover.
+                        Unngå røde hindringer og samle turkise energikuler!
+                        <br><br>
+                        PC: Bruk piltastene eller WASD.
+                        <br>
+                        Mobil: Sveip opp og ned.
+                    </p>
+                    <button onclick="startGame()">START SPILLET</button>
+                </div>
+            </div>
+
+            <div class="overlay hidden" id="gameOver">
+                <div class="overlay-content">
+                    <h2>GAME OVER</h2>
+                    <p id="finalScore">Poeng: 0</p>
+                    <p id="recordMessage">Personlig rekord: 0</p>
+
+                    <input id="playerName" maxlength="15"
+                           placeholder="Skriv navnet ditt (valgfritt)">
+
+                    <br>
+                    <button onclick="saveScore()">LAGRE POENG</button>
+                    <button onclick="startGame()">SPILL IGJEN</button>
+
+                    <div id="leaderboard">
+                        <h3>TOPPLISTE</h3>
+                        <div id="scores"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="mobile-controls">
+            <button id="upButton">↑</button>
+            <button id="downButton">↓</button>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const scoreElement = document.getElementById("score");
+const bestElement = document.getElementById("best");
+
+let score = 0;
+let best = Number(localStorage.getItem("neonBest")) || 0;
+
+let running = false;
+let animationId = null;
+let speed = 4;
+let frame = 0;
+
+const player = {
+    x: 100,
+    y: 190,
+    width: 32,
+    height: 32,
+    targetY: 190
+};
+
+let obstacles = [];
+let orbs = [];
+let particles = [];
+
+let keys = {};
+
+bestElement.textContent = best;
+
+// Bakgrunnsstjerner
+const stars = Array.from({length: 80}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    size: Math.random() * 2 + 1,
+    speed: Math.random() * 2 + 1
+}));
+
+function startGame() {
+    cancelAnimationFrame(animationId);
+
+    score = 0;
+    speed = 4;
+    frame = 0;
+
+    obstacles = [];
+    orbs = [];
+    particles = [];
+
+    player.y = 190;
+    player.targetY = 190;
+
+    keys = {};
+
+    scoreElement.textContent = "0";
+
+    document.getElementById("startScreen").classList.add("hidden");
+    document.getElementById("gameOver").classList.add("hidden");
+
+    running = true;
+
+    gameLoop();
+}
+
+function drawBackground() {
+    ctx.fillStyle = "#0b0b20";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    stars.forEach(star => {
+        star.x -= star.speed + speed * 0.3;
+
+        if (star.x < 0) {
+            star.x = canvas.width;
+            star.y = Math.random() * canvas.height;
+        }
+
+        ctx.fillStyle = "#45456e";
+        ctx.fillRect(star.x, star.y, star.size, star.size);
+    });
+
+    // Gulvlinjer
+    ctx.strokeStyle = "#25254a";
+    ctx.lineWidth = 1;
+
+    for (let y = 50; y < canvas.height; y += 50) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+    }
+}
+
+function drawPlayer() {
+    ctx.save();
+
+    ctx.shadowBlur = 25;
+    ctx.shadowColor = "#00f5ff";
+
+    ctx.fillStyle = "#00f5ff";
+
+    ctx.beginPath();
+    ctx.roundRect(
+        player.x,
+        player.y,
+        player.width,
+        player.height,
+        8
+    );
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(player.x + 20, player.y + 8, 5, 5);
+
+    ctx.restore();
+}
+
+function createObstacle() {
+    const height = Math.random() * 90 + 45;
+    const y = Math.random() * (canvas.height - height);
+
+    obstacles.push({
+        x: canvas.width,
+        y: y,
+        width: 30,
+        height: height
+    });
+}
+
+function createOrb() {
+    orbs.push({
+        x: canvas.width,
+        y: Math.random() * (canvas.height - 50) + 25,
+        radius: 10
+    });
+}
+
+function drawObstacles() {
+    obstacles.forEach(obstacle => {
+        ctx.save();
+
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = "#ff286b";
+
+        ctx.fillStyle = "#ff286b";
+
+        ctx.beginPath();
+        ctx.roundRect(
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height,
+            6
+        );
+        ctx.fill();
+
+        ctx.restore();
+
+        obstacle.x -= speed;
+    });
+
+    obstacles = obstacles.filter(o => o.x + o.width > 0);
+}
+
+function drawOrbs() {
+    orbs.forEach(orb => {
+        ctx.save();
+
+        ctx.shadowBlur = 25;
+        ctx.shadowColor = "#00f5ff";
+
+        ctx.fillStyle = "#00f5ff";
+
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        orb.x -= speed;
+    });
+
+    orbs = orbs.filter(o => o.x > -20);
+}
+
+function drawParticles() {
+    particles.forEach(p => {
+        ctx.globalAlpha = p.life / 30;
+        ctx.fillStyle = p.color;
+
+        ctx.fillRect(p.x, p.y, 4, 4);
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+    });
+
+    ctx.globalAlpha = 1;
+
+    particles = particles.filter(p => p.life > 0);
+}
+
+function createParticles(x, y, color) {
+    for (let i = 0; i < 12; i++) {
+        particles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 6,
+            vy: (Math.random() - 0.5) * 6,
+            life: 30,
+            color
+        });
+    }
+}
+
+function updatePlayer() {
+    if (keys["ArrowUp"] || keys["w"] || keys["W"]) {
+        player.targetY -= 6;
+    }
+
+    if (keys["ArrowDown"] || keys["s"] || keys["S"]) {
+        player.targetY += 6;
+    }
+
+    if (keys["ArrowLeft"] || keys["a"] || keys["A"]) {
+        player.targetY -= 3;
+    }
+
+    if (keys["ArrowRight"] || keys["d"] || keys["D"]) {
+        player.targetY += 3;
+    }
+
+    player.targetY = Math.max(
+        0,
+        Math.min(canvas.height - player.height, player.targetY)
+    );
+
+    player.y += (player.targetY - player.y) * 0.2;
+}
+
+function collision(a, b) {
+    return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+    );
+}
+
+function checkCollisions() {
+    for (const obstacle of obstacles) {
+        if (collision(player, obstacle)) {
+            endGame();
+            return;
+        }
+    }
+
+    orbs = orbs.filter(orb => {
+        const dx = player.x + player.width / 2 - orb.x;
+        const dy = player.y + player.height / 2 - orb.y;
+
+        if (Math.sqrt(dx * dx + dy * dy) < 23) {
+            score += 50;
+            createParticles(orb.x, orb.y, "#00f5ff");
+            return false;
+        }
+
+        return true;
+    });
+}
+
+function gameLoop() {
+    if (!running) return;
+
+    frame++;
+
+    drawBackground();
+    updatePlayer();
+
+    // Poeng over tid
+    if (frame % 6 === 0) {
+        score++;
+        scoreElement.textContent = score;
+    }
+
+    // Økende vanskelighetsgrad
+    speed = 4 + score / 250;
+
+    // Hindringer
+    if (frame % Math.max(25, Math.floor(85 - speed * 5)) === 0) {
+        createObstacle();
+    }
+
+    // Samleobjekter
+    if (frame % 110 === 0) {
+        createOrb();
+    }
+
+    drawObstacles();
+    drawOrbs();
+    drawParticles();
+    drawPlayer();
+
+    checkCollisions();
+
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+function endGame() {
+    running = false;
+
+    createParticles(
+        player.x + player.width / 2,
+        player.y + player.height / 2,
+        "#ff35c5"
+    );
+
+    if (score > best) {
+        best = score;
+        localStorage.setItem("neonBest", best);
+    }
+
+    bestElement.textContent = best;
+
+    document.getElementById("finalScore").textContent =
+        "Poengsum: " + score;
+
+    document.getElementById("recordMessage").textContent =
+        "Personlig rekord: " + best;
+
+    document.getElementById("gameOver").classList.remove("hidden");
+
+    showLeaderboard();
+}
+
+function saveScore() {
+    const name =
+        document.getElementById("playerName").value.trim() || "Spiller";
+
+    let leaderboard =
+        JSON.parse(localStorage.getItem("neonLeaderboard") || "[]");
+
+    leaderboard.push({
+        name: name.substring(0, 15),
+        score: score
+    });
+
+    leaderboard.sort((a, b) => b.score - a.score);
+    leaderboard = leaderboard.slice(0, 10);
+
+    localStorage.setItem(
+        "neonLeaderboard",
+        JSON.stringify(leaderboard)
+    );
+
+    document.getElementById("playerName").value = "";
+
+    showLeaderboard();
+}
+
+function showLeaderboard() {
+    const leaderboard =
+        JSON.parse(localStorage.getItem("neonLeaderboard") || "[]");
+
+    const container = document.getElementById("scores");
+
+    container.innerHTML = "";
+
+    if (leaderboard.length === 0) {
+        container.innerHTML = "<p>Ingen poeng ennå.</p>";
+        return;
+    }
+
+    leaderboard.forEach((entry, index) => {
+        const row = document.createElement("div");
+        row.className = "score-row";
+
+        const name = document.createElement("span");
+        name.textContent = (index + 1) + ". " + entry.name;
+
+        const points = document.createElement("strong");
+        points.textContent = entry.score;
+
+        row.append(name, points);
+        container.appendChild(row);
+    });
+}
+
+// Tastatur
+document.addEventListener("keydown", e => {
+    keys[e.key] = true;
+
+    if (
+        ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "]
+        .includes(e.key)
+    ) {
+        e.preventDefault();
+    }
+});
+
+document.addEventListener("keyup", e => {
+    keys[e.key] = false;
+});
+
+// Mobil: sveip
+let touchStartY = 0;
+
+canvas.addEventListener("touchstart", e => {
+    touchStartY = e.touches[0].clientY;
+}, {passive: true});
+
+canvas.addEventListener("touchmove", e => {
+    if (!running) return;
+
+    const currentY = e.touches[0].clientY;
+    const difference = currentY - touchStartY;
+
+    player.targetY += difference * 1.5;
+
+    player.targetY = Math.max(
+        0,
+        Math.min(canvas.height - player.height, player.targetY)
+    );
+
+    touchStartY = currentY;
+}, {passive: true});
+
+// Mobilknapper
+document.getElementById("upButton").addEventListener("pointerdown", () => {
+    keys["ArrowUp"] = true;
+});
+
+document.getElementById("upButton").addEventListener("pointerup", () => {
+    keys["ArrowUp"] = false;
+});
+
+document.getElementById("downButton").addEventListener("pointerdown", () => {
+    keys["ArrowDown"] = true;
+});
+
+document.getElementById("downButton").addEventListener("pointerup", () => {
+    keys["ArrowDown"] = false;
+});
+
+document.getElementById("upButton").addEventListener("pointerleave", () => {
+    keys["ArrowUp"] = false;
+});
+
+document.getElementById("downButton").addEventListener("pointerleave", () => {
+    keys["ArrowDown"] = false;
+});
+
+// Vis topplisten ved oppstart
+showLeaderboard();
+
+</script>
+
+</body>
+</html>
